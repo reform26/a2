@@ -79,9 +79,14 @@
   const checkTop=()=>{scrollBtn.hidden=window.scrollY<480;};
   addEventListener('scroll',checkTop,{passive:true});checkTop();
   scrollBtn.onclick=()=>{scrollTo({top:0,behavior:motion.matches?'instant':'smooth'});$('main').focus({preventScroll:true});};
-  const map=document.querySelector('.map img');
+  const map=document.querySelector('.map-preview img');
   if(map) {
-    const failed=()=>map.parentElement.hidden=true;
+    // Retry with the full map if only the mobile image is unavailable.
+    const failed=()=>{
+      const source=map.parentElement.querySelector('source');
+      if(source && map.currentSrc===source.srcset) source.remove();
+      else map.closest('.map-preview').hidden=true;
+    };
     map.addEventListener('error',failed);
     if(map.complete&&!map.naturalWidth)failed();
   }
