@@ -227,12 +227,12 @@
       return '최신 공지를 불러오지 못했어요. '+when+'에 확인한 목록입니다.';
     }
     function render(){
-      posts.replaceChildren();
       if(central && search)central.hidden=Boolean(search.value.trim());
       if(more)more.hidden=true;
       if(total)total.textContent='도당 공지';
-      if(Board.status==='loading'){posts.append(build('p','공지를 불러오고 있어요.','hint'));return;}
+      if(Board.status==='loading'){posts.replaceChildren(build('p','공지를 불러오고 있어요.','hint'));return;}
       if(Board.status==='error'){
+        posts.replaceChildren();
         posts.append(build('p','공지를 불러오지 못했어요.','hint'),retryButton());
         return;
       }
@@ -240,23 +240,40 @@
       const cached=Boolean(Board.cachedAt);
       if(total&&!cached)total.textContent='도당 공지 '+rows.length+'건';
       if(!rows.length&&!cached) {
-        posts.append(build('p',search?.value.trim()?'검색 결과가 없습니다.':'등록된 공지가 없습니다.','hint'));
+        posts.replaceChildren(build('p',search?.value.trim()?'검색 결과가 없습니다.':'등록된 공지가 없습니다.','hint'));
         return;
       }
-      for(const item of rows.slice(0,search?limit:4)){
-        const entry=build('a','','post');
-        entry.href='notice.html'+hashFor(item.id);
-        entry.append(build('span',item.category,'tag'),build('b',item.title));
-        if(search&&!cached)entry.append(build('small','조회 '+item.views));
-        entry.append(build('time',item.date));
-        entry.onclick=e=>{
-          if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
-          e.preventDefault();
-          history.pushState({fromList:true},'',hashFor(item.id));
-          openPost();
-        };
-        posts.append(entry);
-      }
+      // Preserve links and their children during revalidation, even during a tap or keyboard focus.
+      const links=new Map(Array.from(posts.children,el=>[el.getAttribute('href'),el]));
+      const visible=rows.slice(0,search?limit:4);
+      visible.forEach((item,i)=>{
+        const href='notice.html'+hashFor(item.id);
+        let entry=links.get(href);
+        if(!entry){
+          entry=build('a','','post');
+          entry.href=href;
+          entry.append(build('span','','tag'),build('b',''));
+          if(search)entry.append(build('small',''));
+          entry.append(build('time',''));
+          entry.onclick=e=>{
+            if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
+            e.preventDefault();
+            history.pushState({fromList:true},'',hashFor(item.id));
+            openPost();
+          };
+        }
+        const fields=[item.category,item.title];
+        if(search){
+          entry.children[2].hidden=cached;
+          fields.push(cached?'':'조회 '+item.views);
+        }
+        fields.push(item.date);
+        fields.forEach((value,j)=>{
+          if(entry.children[j].textContent!==value)entry.children[j].textContent=value;
+        });
+        if(posts.children[i]!==entry)posts.insertBefore(entry,posts.children[i]||null);
+      });
+      while(posts.children.length>visible.length)posts.removeChild(posts.children[visible.length]);
       if(Board.status==='refreshing')posts.append(build('small','최신 공지를 확인하고 있어요.'));
       if(Board.status==='stale'){
         const note=search?.value.trim()?' 이전 목록의 제목과 분류만 검색할 수 있어요.':'';
