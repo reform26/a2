@@ -136,13 +136,16 @@ dialog::backdrop{background:rgba(12,19,31,.5);backdrop-filter:blur(3px)}
 .service-grid .shortcut{padding:22px;gap:12px}
 .service-grid .glyph{width:44px;height:44px;border-radius:15px;font-size:20px}
 details[open] summary .down{transform:rotate(180deg)}
-#feed{padding:16px 28px 24px}
+#feed{padding:16px 28px 24px;container-type:inline-size}
 #feed .row{gap:0 8px}
 #feed-title{display:flex;align-items:center;gap:8px;font-size:1.18rem}
 #feed-title .ig{color:var(--brand)}
 #feed .more{min-height:44px}
-.feed-inner{position:relative;overflow:hidden;aspect-ratio:500/820;max-height:820px;width:100%;margin-top:6px;border-radius:14px}
-.feed-inner iframe{position:absolute;inset:0;display:block;border:0;transform-origin:top left}
+/* Fouita uses 32px side padding and two rows of 400px-tall photos.
+   Keep each portrait at 320 by 400 before fitting the entire feed to its container. */
+.feed-inner{--feed-width:704;position:relative;overflow:hidden;aspect-ratio:var(--feed-width)/866;width:100%;margin-top:6px;border-radius:14px}
+@container (min-width:720px){.feed-inner{--feed-width:1344}}
+.feed-inner iframe{position:absolute;inset:0;display:block;width:calc(var(--feed-width) * 1px);border:0;transform-origin:top left}
 .feed-inner .pending{background:linear-gradient(110deg,var(--pale),var(--bg),var(--pale))}
 /* Subpages */
 .inner{max-width:920px;padding-bottom:65px}
