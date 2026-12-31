@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://reformchungnam.co.kr/</loc>
-    <lastmod>2026-08-25</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
-  </url>
+  <url><loc>https://reformchungnam.co.kr/</loc></url>
+  <url><loc>https://reformchungnam.co.kr/intro.html</loc></url>
+  <url><loc>https://reformchungnam.co.kr/org.html</loc></url>
+  <url><loc>https://reformchungnam.co.kr/directions.html</loc></url>
+  <url><loc>https://reformchungnam.co.kr/people.html</loc></url>
+  <url><loc>https://reformchungnam.co.kr/notice.html</loc></url>
+  <url><loc>https://reformchungnam.co.kr/recruit.html</loc></url>
+  <url><loc>https://reformchungnam.co.kr/dues.html</loc></url>
+  <url><loc>https://reformchungnam.co.kr/support.html</loc></url>
+  <url><loc>https://reformchungnam.co.kr/terms.html</loc></url>
+  <url><loc>https://reformchungnam.co.kr/privacy.html</loc></url>
 </urlset>
