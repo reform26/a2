@@ -135,12 +135,15 @@ dialog::backdrop{background:rgba(12,19,31,.5);backdrop-filter:blur(3px)}
 .service-grid{gap:14px;margin-top:16px}
 .service-grid .shortcut{padding:22px;gap:12px}
 .service-grid .glyph{width:44px;height:44px;border-radius:15px;font-size:20px}
-#feed{padding:20px 28px}
-#feed summary{display:flex;align-items:center;gap:10px;font-weight:700}
-#feed summary span{color:var(--muted);margin-left:auto;font-size:.87rem}
 details[open] summary .down{transform:rotate(180deg)}
-.feed-inner{overflow:hidden;margin-block:20px}
-iframe{border:0;display:block;transform-origin:top left}
+#feed{padding:16px 28px 24px}
+#feed .row{gap:0 8px}
+#feed-title{display:flex;align-items:center;gap:8px;font-size:1.18rem}
+#feed-title .ig{color:var(--brand)}
+#feed .more{min-height:44px}
+.feed-inner{position:relative;overflow:hidden;aspect-ratio:500/820;max-height:820px;width:100%;margin-top:6px;border-radius:14px}
+.feed-inner iframe{position:absolute;inset:0;display:block;border:0;transform-origin:top left}
+.feed-inner .pending{background:linear-gradient(110deg,var(--pale),var(--bg),var(--pale))}
 /* Subpages */
 .inner{max-width:920px;padding-bottom:65px}
 .crumb{margin:28px 0;color:var(--muted);font-size:.9rem}
@@ -456,7 +459,10 @@ footer .row{margin-bottom:12px;gap:10px}
   .services{margin-top:24px}.service-grid{gap:10px;margin-top:12px}
   .service-grid .shortcut{align-items:start;flex-direction:column;padding:17px;gap:10px}
   .service-grid .glyph{width:36px;height:36px;font-size:17px;border-radius:12px}
-  #feed{padding:16px;font-size:.95rem}#feed summary span{display:none}#feed .down{margin-left:auto}
+  #feed{padding:8px 16px 16px}
+  #feed-title{gap:5px;font-size:1rem}
+  #feed .more span span{display:none}
+  .feed-inner{margin-top:0}
   .inner{padding-bottom:38px}.crumb{margin:18px 0}.crumb .copy{font-size:.76rem}
   .tabs{margin-bottom:18px;gap:4px}.tabs a{font-size:.9rem;padding:9px 11px}
   .greeting,.recruit{display:flex;gap:24px;flex-direction:column;align-items:stretch}
