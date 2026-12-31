@@ -127,16 +127,11 @@
     motion.addEventListener('change',()=>{if(motion.matches)auto=false;restart();});
     restart();
     const frame=document.querySelector('#feed iframe');
-    // Keep the widget at least 500px wide and scale it without restarting its feed.
-    let lastWidth=0;
+    // The container reserves the full grid before the widget responds.
     const scale=()=>{
       const width=frame.parentElement.clientWidth;
-      if(width<=0||width===lastWidth)return;
-      lastWidth=width;
-      const factor=Math.min(1,width/500);
-      frame.style.width=Math.max(500,width)+'px';
-      frame.style.transform='scale('+factor+')';
-      frame.parentElement.style.height=(factor*Number(frame.height))+'px';
+      const nativeWidth=frame.offsetWidth;
+      if(width>0&&nativeWidth>0)frame.style.transform='scale('+width/nativeWidth+')';
     };
     scale();
     if('ResizeObserver' in window)new ResizeObserver(scale).observe(frame.parentElement);
