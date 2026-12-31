@@ -146,6 +146,7 @@
 
   function setupBoard(){
     const posts=$('posts'), total=$('total'), search=$('search'), more=$('more'), detail=$('detail');
+    const central=$('central-notices');
     const title=document.title;
     let limit=10;
     const build=(tag,text,cls='')=>{
@@ -159,6 +160,7 @@
     };
     function render(){
       posts.replaceChildren();
+      if(central && search)central.hidden=Boolean(search.value.trim());
       if(more)more.hidden=true;
       if(total)total.textContent='도당 공지';
       if(Board.status==='loading'){posts.append(build('p','공지를 불러오고 있어요.','hint'));return;}
