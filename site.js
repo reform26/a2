@@ -56,20 +56,43 @@
     el.textContent=message; el.hidden=false;
     toastTimer=setTimeout(()=>{el.hidden=true;el.textContent='';},3500);
   }
+  function shareUrl(){
+    // The same notice may be opened on the home page or on the notice board.
+    if(/^#notice\/post\/.+/.test(location.hash))
+      return new URL('notice.html'+location.hash,location.href).href;
+    const base=document.querySelector('link[rel="canonical"]')?.href||location.href;
+    return ['#feed','#office-contact'].includes(location.hash)?new URL(location.hash,base).href:base;
+  }
+  if(typeof navigator!=='undefined'&&typeof navigator.share==='function'){
+    document.querySelectorAll('[data-native]').forEach(btn=>btn.hidden=false);
+  }
   document.addEventListener('click',async e=>{
-    const button=e.target.closest('[data-copy],[data-share]');
+    const button=e.target.closest('[data-copy],[data-share],[data-native]');
     if(!button)return;
-    const value = button.hasAttribute('data-share')?location.href:button.dataset.copy;
+    const native=button.hasAttribute('data-native');
+    const value=native||button.hasAttribute('data-share')?shareUrl():button.dataset.copy;
+    if(native){
+      try{
+        const share={title:document.title,url:value};
+        if(location.hash.startsWith('#notice/post/'))share.text=document.title;
+        await navigator.share(share);
+        return;
+      }catch(error){
+        if(error.name==='AbortError')return;
+        // A browser can expose native sharing while the enclosing app blocks it.
+      }
+    }
     try {
       await navigator.clipboard.writeText(value);
-      inform('복사됨');
+      inform(native?'공유창을 열 수 없어 링크를 복사했어요.':'복사됨');
     } catch {
       inform('복사할 수 없어요. 아래 내용을 선택해 직접 복사해 주세요.');
-      let field=button.parentElement.querySelector('input.manual');
+      const holder=button.closest?.('.share-actions')?.parentElement||button.parentElement;
+      let field=holder.querySelector('input.manual');
       if(!field) {
         field=document.createElement('input'); field.className='manual';field.readOnly=true;
         field.setAttribute('aria-label','직접 복사할 내용');
-        button.parentElement.append(field);
+        holder.append(field);
       }
       field.value=value;field.focus();field.select();
       field.onblur=()=>field.remove();
@@ -105,6 +128,7 @@
     }
     function step(delta){
       current=(current+delta+slides.length)%slides.length;
+      hero.classList.toggle('has-stepped',true);
       slides.forEach((slide,n)=>slide.hidden=n!==current);
       $('which').textContent='0'+(current+1);
       hero.style.setProperty('--pos',current*100+'%');
@@ -137,7 +161,45 @@
     if('ResizeObserver' in window)new ResizeObserver(scale).observe(frame.parentElement);
     else addEventListener('resize',scale);
   }
-  if(page==='index')setupHome();
+  function setupNewsTabs(){
+    const tabs=Array.from(document.querySelectorAll('.news-tabs [role="tab"]'));
+    if(!tabs.length)return;
+    const more=$('news-more');
+    const targets={
+      'tab-local':['notice.html','전체 보기','도당 공지 전체 보기'],
+      'tab-central':['https://reformparty.kr/news/notice','중앙당 공지','중앙당 공지 전체 보기 (새 창)'],
+      'tab-activity':['#feed','사진 보기','충남도당 활동 사진 보기']
+    };
+    function select(tab){
+      for(const item of tabs){
+        const active=item===tab;
+        item.setAttribute('aria-selected',String(active));
+        item.tabIndex=active?0:-1;
+        $(item.getAttribute('aria-controls')).hidden=!active;
+      }
+      const [url,text,label]=targets[tab.id];
+      more.href=url;
+      more.querySelector('span').textContent=text;
+      more.setAttribute('aria-label',label);
+      if(url.startsWith('https:')){
+        more.target='_blank';more.rel='noopener noreferrer';
+      }else{
+        more.removeAttribute('target');more.removeAttribute('rel');
+      }
+    }
+    tabs.forEach((tab,i)=>{
+      tab.onclick=()=>select(tab);
+      tab.onkeydown=e=>{
+        const next={ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:tabs.length-1}[e.key];
+        if(typeof next!=='number')return;
+        e.preventDefault();
+        const target=tabs[(next+tabs.length)%tabs.length];
+        select(target);
+        target.focus();
+      };
+    });
+  }
+  if(page==='index'){setupHome();setupNewsTabs();}
 
   function setupBoard(){
     const posts=$('posts'), total=$('total'), search=$('search'), more=$('more'), detail=$('detail');
@@ -153,6 +215,17 @@
       if(!hash.startsWith('#notice/post/'))return null;
       try{return decodeURIComponent(hash.slice('#notice/post/'.length));}catch{return '';}
     };
+    function retryButton(){
+      const button=build('button','다시 시도','secondary');
+      button.onclick=refresh;
+      return button;
+    }
+    function cachedNote(){
+      const when=new Date(Board.cachedAt).toLocaleString('ko-KR',{
+        timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+      });
+      return '최신 공지를 불러오지 못했어요. '+when+'에 확인한 목록입니다.';
+    }
     function render(){
       posts.replaceChildren();
       if(central && search)central.hidden=Boolean(search.value.trim());
@@ -160,14 +233,13 @@
       if(total)total.textContent='도당 공지';
       if(Board.status==='loading'){posts.append(build('p','공지를 불러오고 있어요.','hint'));return;}
       if(Board.status==='error'){
-        const retry=build('button','다시 시도','secondary');
-        retry.onclick=refresh;
-        posts.append(build('p','공지를 불러오지 못했어요.','hint'),retry);
+        posts.append(build('p','공지를 불러오지 못했어요.','hint'),retryButton());
         return;
       }
       const rows=Board.find(search?.value);
-      if(total)total.textContent='도당 공지 '+rows.length+'건';
-      if(!rows.length) {
+      const cached=Boolean(Board.cachedAt);
+      if(total&&!cached)total.textContent='도당 공지 '+rows.length+'건';
+      if(!rows.length&&!cached) {
         posts.append(build('p',search?.value.trim()?'검색 결과가 없습니다.':'등록된 공지가 없습니다.','hint'));
         return;
       }
@@ -175,7 +247,7 @@
         const entry=build('a','','post');
         entry.href='notice.html'+hashFor(item.id);
         entry.append(build('span',item.category,'tag'),build('b',item.title));
-        if(search)entry.append(build('small','조회 '+item.views));
+        if(search&&!cached)entry.append(build('small','조회 '+item.views));
         entry.append(build('time',item.date));
         entry.onclick=e=>{
           if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
@@ -185,7 +257,32 @@
         };
         posts.append(entry);
       }
+      if(Board.status==='refreshing')posts.append(build('small','최신 공지를 확인하고 있어요.'));
+      if(Board.status==='stale'){
+        const note=search?.value.trim()?' 이전 목록의 제목과 분류만 검색할 수 있어요.':'';
+        posts.append(build('p',cachedNote()+note,'hint'),retryButton());
+      }
       if(more)more.hidden=rows.length<=limit;
+    }
+    // Render plain text, turning only explicit web addresses into links.
+    function renderBody(text){
+      const box=$('post-body');
+      box.textContent='';
+      let offset=0;
+      for(const match of text.matchAll(/https?:\/\/[^\s<>"'“”‘’]+/gi)){
+        const address=match[0].replace(/[.,!?;:)\]}>。，、]+$/,'');
+        let url;
+        try{url=new URL(address);}catch{continue;}
+        if(url.username||url.password||!['https:','http:'].includes(url.protocol))continue;
+        const link=build('a',address);
+        link.href=url.href;
+        link.target='_blank';
+        link.rel='noopener noreferrer';
+        box.append(text.slice(offset,match.index),link);
+        offset=match.index+address.length;
+      }
+      if(offset)box.append(text.slice(offset));
+      else box.textContent=text;
     }
     function openPost(){
       const id=activeId();
@@ -194,22 +291,23 @@
         document.title=title;
         return;
       }
-      if(Board.status==='loading')return;
       const item=Board.get(id);
-      const error=Board.status==='error';
-      $('post-title').textContent=item?item.title:error?'공지를 불러오지 못했어요.':'공지를 찾을 수 없어요.';
+      const pending=Board.status==='loading'||Board.status==='refreshing';
+      const error=Board.status==='error'||Board.status==='stale';
+      $('post-title').textContent=item?item.title:pending?'공지사항':error?'공지를 불러오지 못했어요.':'공지를 찾을 수 없어요.';
       document.title=$('post-title').textContent+' | 개혁신당 충청남도당';
       $('post-type').textContent=item?.category||'공지사항';
-      $('post-meta').textContent=item?item.date+'  ·  조회 '+item.views:'';
-      $('post-body').textContent=item?item.body:error?'네트워크 연결을 확인하고 다시 시도해 주세요.':'주소를 확인하거나 목록에서 찾아주세요.';
-      if(error){
-        const retry=build('button','다시 시도','secondary');
-        retry.onclick=()=>{retry.disabled=true;refresh();};
-        $('post-body').append(document.createElement('br'),retry);
-      }
+      $('post-meta').textContent=item?item.date+(Board.status==='ready'?'  ·  조회 '+item.views:''):'';
+      const body=$('post-body');
+      if(pending)body.textContent='공지 내용을 불러오고 있어요.';
+      else if(error){
+        body.textContent='공지 내용을 불러오지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.';
+        body.append(document.createElement('br'),retryButton());
+      }else if(item)renderBody(item.body);
+      else body.textContent='주소를 확인하거나 목록에서 찾아주세요.';
       if(!detail.open)detail.showModal();
       detail.scrollTop=0;
-      if(item) Board.count(id).then(views=>{
+      if(item&&Board.status==='ready') Board.count(id).then(views=>{
         if(views==null)return;
         if(activeId()===id)$('post-meta').textContent=item.date+'  ·  조회 '+views;
         render();
@@ -223,7 +321,7 @@
       }
     }
     $('close-post').onclick=close;
-    $('close-list').onclick=close;
+    $('close-list').onclick=search?close:()=>location.replace('notice.html');
     detail.oncancel=e=>{e.preventDefault();close();};
     addEventListener('hashchange',openPost);
     if(search){
@@ -231,7 +329,10 @@
       more.onclick=()=>{limit+=10;render();};
     }
     async function refresh(){
-      const pending=Board.load();render();await pending;render();openPost();
+      const pending=Board.load();
+      render();openPost();
+      await pending;
+      render();openPost();
     }
     refresh();
   }
