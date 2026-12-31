@@ -127,20 +127,20 @@
     motion.addEventListener('change',()=>{if(motion.matches)auto=false;restart();});
     restart();
     const frame=document.querySelector('#feed iframe');
+    // Keep the widget at least 500px wide and scale it without restarting its feed.
+    let lastWidth=0;
     const scale=()=>{
       const width=frame.parentElement.clientWidth;
-      if(width<=0)return;
+      if(width<=0||width===lastWidth)return;
+      lastWidth=width;
       const factor=Math.min(1,width/500);
-      frame.style.width=(width/factor)+'px';
+      frame.style.width=Math.max(500,width)+'px';
       frame.style.transform='scale('+factor+')';
-      frame.parentElement.style.height=(factor*820)+'px';
+      frame.parentElement.style.height=(factor*Number(frame.height))+'px';
     };
-    $('feed').ontoggle=()=>{
-      if(!$('feed').open)return;
-      if(!frame.hasAttribute('src'))frame.src=frame.dataset.src;
-      scale();
-    };
-    new ResizeObserver(scale).observe($('feed'));
+    scale();
+    if('ResizeObserver' in window)new ResizeObserver(scale).observe(frame.parentElement);
+    else addEventListener('resize',scale);
   }
   if(page==='index')setupHome();
 
